@@ -1,0 +1,14 @@
+path: D:/Semester 5/Praktikum Pengolahan CItra Digital/Project JasLab
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ['Lab-Coat']
+
+roboflow:
+  workspace: muhammad-alfi-syahrin-muzhaffar
+  project: lab-coat-4nddi
+  version: 1
+  license: Public Domain
+  url: https://universe.roboflow.com/muhammad-alfi-syahrin-muzhaffar/lab-coat-4nddi/dataset/1

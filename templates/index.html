@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LabGuard PNL — Monitoring Kepatuhan Jas Laboratorium</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand: #4c1d95;
+      --brand-hover: #3b0764;
+      --brand-tint: #f5f3ff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* TOP BAR & NAVIGATION */
+    .topbar {
+      background: var(--surface);
+      border-top: 3px solid var(--brand);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 0;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--brand);
+      background: var(--brand-tint);
+      border: 1px solid #ddd6fe;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+
+    .brand-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .model-tag {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.7rem;
+      border-radius: 4px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 0.65rem 0.15rem;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn.active {
+      color: var(--brand);
+      border-bottom-color: var(--brand);
+    }
+
+    /* PAGE CONTAINER */
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 2.5rem;
+      flex: 1;
+    }
+
+    /* UNIFIED KPI BAR */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+
+    .kpi-cell {
+      padding: 0.9rem 1.25rem;
+      border-right: 1px solid var(--border);
+    }
+
+    .kpi-cell:last-child { border-right: none; }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    @media (max-width: 780px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-cell { border-bottom: 1px solid var(--border); }
+      .kpi-cell:nth-child(even) { border-right: none; }
+    }
+
+    /* TABS CONTENT */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* WORKSPACE LAYOUT */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.5rem;
+    }
+
+    /* UPLOAD AREA */
+    .upload-zone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 6px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface-subtle);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--brand);
+      background: var(--brand-tint);
+    }
+
+    .upload-zone strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .upload-zone span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 0.25rem;
+    }
+
+    /* SAMPLE BUTTONS */
+    .sample-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .sample-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.48rem 0.65rem;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-tint);
+    }
+
+    .sample-btn.warn-sample {
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .sample-btn.warn-sample:hover {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    /* CONTROLS */
+    .controls-block {
+      margin-top: 1.15rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .control-row label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-row input { accent-color: var(--brand); cursor: pointer; }
+
+    /* BUTTONS */
+    .btn {
+      background: var(--brand);
+      color: #ffffff;
+      border: 1px solid var(--brand);
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover { background: var(--surface-subtle); border-color: var(--text-muted); }
+
+    .btn-danger-outline {
+      background: var(--surface);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .btn-danger-outline:hover { background: var(--danger-bg); border-color: var(--danger); }
+
+    .btn-sm { padding: 0.42rem 0.8rem; font-size: 0.8rem; }
+
+    /* STATUS PILL & ALERT BANNER */
+    .status-pill {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-pill.success {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+    }
+
+    .status-pill.danger {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    .status-pill.neutral {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .alert-banner {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-left: 3px solid var(--danger);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      color: #7f1d1d;
+      font-size: 0.83rem;
+    }
+
+    .alert-banner strong { display: block; margin-bottom: 0.15rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .alert-banner.hidden { display: none; }
+
+    /* IMAGE PREVIEW STAGE */
+    .preview-stage {
+      width: 100%;
+      min-height: 360px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 0.5rem;
+    }
+
+    .preview-stage img {
+      max-width: 100%;
+      max-height: 460px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    /* COMPACT RESULT METRICS */
+    .metrics-strip {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+
+    .metric-item {
+      padding: 0.65rem 0.75rem;
+      border-right: 1px solid var(--border);
+    }
+
+    .metric-item:last-child { border-right: none; }
+    .metric-item .m-val { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+    .metric-item .m-lbl { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
+
+    @media (max-width: 640px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .metric-item { border-bottom: 1px solid var(--border); }
+    }
+
+    /* PERSON BREAKDOWN */
+    .breakdown-box {
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .breakdown-head {
+      background: var(--surface-subtle);
+      padding: 0.55rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .breakdown-list {
+      list-style: none;
+    }
+
+    .breakdown-list li {
+      padding: 0.55rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      gap: 0.5rem;
+    }
+
+    .breakdown-list li:last-child { border-bottom: none; }
+
+    /* WEBCAM STAGE */
+    .webcam-stage {
+      width: 100%;
+      max-width: 800px;
+      min-height: 440px;
+      margin: 0 auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .webcam-stage img { width: 100%; height: auto; display: block; }
+
+    /* TABLE */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 0.75rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      padding: 0.7rem 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface-subtle); }
+
+    .source-tag {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .spinner {
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="header-row">
+        <div>
+          <div class="brand">
+            <span class="brand-mark">LabGuard PNL</span>
+            <h1>Sistem Monitoring Kepatuhan Jas Laboratorium</h1>
+          </div>
+          <p class="brand-meta">Politeknik Negeri Lhokseumawe &middot; Two-Stage Person Detection &amp; Segmentasi Warna HSV</p>
+        </div>
+        <div class="model-tag mono">Model: best.pt &middot; RTX 3050 Ti</div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-detect', this)">Monitoring Citra</button>
+        <button class="tab-btn" onclick="switchTab('tab-video', this)">Video / CCTV POV</button>
+        <button class="tab-btn" onclick="switchTab('tab-webcam', this)">Live Kamera</button>
+        <button class="tab-btn" onclick="switchTab('tab-history', this)">Riwayat Deteksi</button>
+        <button class="tab-btn" onclick="switchTab('tab-metrics', this)">Metrik Evaluasi Model</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- RINGKASAN STATISTIK -->
+    <section class="kpi-strip" aria-label="Ringkasan Statistik Kepatuhan">
+      <div class="kpi-cell">
+        <div class="kpi-label">Total Pemeriksaan</div>
+        <div class="kpi-value" id="summary-total">0</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Menggunakan Jas Lab</div>
+        <div class="kpi-value" id="summary-detected" style="color: var(--success);">0</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Tidak Menggunakan Jas Lab</div>
+        <div class="kpi-value" id="summary-not-detected" style="color: var(--danger);">0</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Tingkat Kepatuhan K3</div>
+        <div class="kpi-value" id="summary-rate" style="color: var(--brand);">0%</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: MONITORING CITRA -->
+    <section id="tab-detect" class="tab-content active">
+      <div class="workspace-grid">
+        <!-- KOLOM KIRI: INPUT & PARAMETER -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Input Citra Pemantauan</h2>
+          </div>
+
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <strong>Pilih berkas gambar atau tarik ke area ini</strong>
+            <span>Format JPG, JPEG, PNG (maksimal 10 MB)</span>
+            <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
+          </div>
+
+          <div style="margin-top: 1.15rem;">
+            <span class="section-label">Sampel Uji Cepat</span>
+            <div class="sample-grid">
+              <button class="sample-btn" onclick="loadSample('sample1')">Sampel Lab 1 (Berdiri)</button>
+              <button class="sample-btn" onclick="loadSample('sample2')">Sampel Lab 2 (Berdiri)</button>
+              <button class="sample-btn" onclick="loadSample('sample3')">Sampel Lab 3 (Berdiri)</button>
+              <button class="sample-btn" onclick="loadSample('sample4')">Sampel Uji Test 1</button>
+              <button class="sample-btn" onclick="loadSample('sample5')">Sampel Uji Test 2</button>
+              <button class="sample-btn warn-sample" onclick="loadSample('sample_violation')">Sampel Duduk / Meja</button>
+            </div>
+          </div>
+
+          <div class="controls-block">
+            <div>
+              <div class="control-row" style="margin-bottom: 0.35rem;">
+                <label for="conf-slider">Ambang Confidence (FR-09)</label>
+                <span id="conf-val" class="mono" style="font-size: 0.82rem; font-weight: 600; color: var(--brand);">0.35</span>
+              </div>
+              <div class="control-row">
+                <input type="range" id="conf-slider" min="0.10" max="0.95" step="0.05" value="0.35" oninput="document.getElementById('conf-val').innerText = parseFloat(this.value).toFixed(2)">
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="tta-toggle">
+              <input type="checkbox" id="tta-toggle" checked>
+              <span>Mode Sensitif (Multi-Scale TTA)</span>
+            </label>
+
+            <button class="btn btn-block" id="btn-detect" onclick="runDetection()">
+              <span class="spinner" id="btn-spinner"></span>
+              <span>Jalankan Deteksi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: HASIL ANALISIS -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Hasil Pemantauan &amp; Status Kepatuhan</h2>
+            <div id="status-container"></div>
+          </div>
+
+          <div id="warning-panel" class="alert-banner hidden">
+            <strong>Peringatan Keselamatan K3</strong>
+            <span id="warning-text">Jas laboratorium ungu tidak terdeteksi sesuai prosedur pemakaian.</span>
+          </div>
+
+          <div class="preview-stage">
+            <p id="placeholder-text" style="color: var(--text-muted); font-size: 0.85rem;">Unggah gambar atau pilih salah satu sampel di panel kiri untuk memulai deteksi.</p>
+            <img id="result-image" style="display: none;" alt="Hasil Deteksi LabGuard PNL">
+          </div>
+
+          <div class="metrics-strip" id="stats-panel" style="display: none;">
+            <div class="metric-item">
+              <div class="m-val" id="stat-count">0</div>
+              <div class="m-lbl">Memakai Jas Lab</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val" id="stat-conf">0%</div>
+              <div class="m-lbl">Confidence Maks</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val" id="stat-purple">0%</div>
+              <div class="m-lbl">Warna Ungu HSV</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val mono" id="stat-speed">0 ms</div>
+              <div class="m-lbl">Waktu Inferensi</div>
+            </div>
+          </div>
+
+          <div id="detection-details"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VIDEO / CCTV POV MONITORING -->
+    <section id="tab-video" class="tab-content">
+      <div class="workspace-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Sumber Video CCTV / Rekaman</h2>
+          </div>
+
+          <div class="upload-zone" id="video-upload-zone" onclick="document.getElementById('video-input').click()">
+            <strong>Unggah rekaman CCTV / video lab</strong>
+            <span>Format MP4, AVI, MOV, MKV, WEBM</span>
+            <input type="file" id="video-input" accept="video/*" style="display: none;" onchange="handleVideoUpload(event)">
+          </div>
+
+          <div style="margin-top: 1rem;">
+            <span class="section-label">Sampel Rekaman CCTV Bawaan</span>
+            <button class="btn btn-outline btn-block btn-sm" id="btn-sample-cctv" onclick="loadSampleCctv()">Muat Sampel CCTV POV (output.mp4)</button>
+          </div>
+
+          <div id="video-meta-box" style="margin-top: 1rem; padding: 0.75rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; color: var(--text-secondary); display: none;">
+            <div><strong>Berkas:</strong> <span id="video-meta-name">-</span></div>
+            <div class="mono" style="margin-top: 0.25rem; font-size: 0.76rem; color: var(--text-muted);" id="video-meta-info">-</div>
+          </div>
+
+          <div class="controls-block">
+            <div>
+              <div class="control-row" style="margin-bottom: 0.35rem;">
+                <label for="video-conf-slider">Ambang Confidence Jas Lab</label>
+                <span id="video-conf-val" class="mono" style="font-size: 0.82rem; font-weight: 600; color: var(--brand);">0.35</span>
+              </div>
+              <div class="control-row">
+                <input type="range" id="video-conf-slider" min="0.10" max="0.95" step="0.05" value="0.35" oninput="document.getElementById('video-conf-val').innerText = parseFloat(this.value).toFixed(2)">
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="video-loop-toggle">
+              <input type="checkbox" id="video-loop-toggle">
+              <span>Putar Ulang Otomatis (Loop)</span>
+            </label>
+
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-block" id="btn-start-video" onclick="startCctvVideo()" disabled>Mulai Putar CCTV</button>
+              <button class="btn btn-outline btn-block" id="btn-stop-video" onclick="stopCctvVideo()" style="display: none;">Hentikan</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Pemantauan Stream CCTV POV</h2>
+              <p class="mono" id="video-progress-text" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.15rem;">Belum ada video dimuat</p>
+            </div>
+            <div id="video-status-container"></div>
+          </div>
+
+          <div id="video-warning-panel" class="alert-banner hidden">
+            <strong>Peringatan Keselamatan K3 (CCTV)</strong>
+            <span id="video-warning-text">Pelanggaran penggunaan jas lab terdeteksi pada rekaman CCTV.</span>
+          </div>
+
+          <div class="webcam-stage" id="cctv-stage" style="max-width: 100%; min-height: 400px;">
+            <p id="cctv-placeholder" style="color: #94a3b8; font-size: 0.85rem; padding: 1rem; text-align: center;">Unggah video CCTV atau muat sampel CCTV POV di panel kiri, lalu tekan "Mulai Putar CCTV".</p>
+            <img id="cctv-feed" style="display: none;" alt="CCTV Video Stream LabGuard PNL">
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-item">
+              <div class="m-val" id="vstat-total">0</div>
+              <div class="m-lbl">Total Orang</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val" id="vstat-compliant" style="color: var(--success);">0</div>
+              <div class="m-lbl">Memakai Jas Lab</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val" id="vstat-holding" style="color: var(--warning);">0</div>
+              <div class="m-lbl">Dipegang / Disangkut</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-val" id="vstat-violating" style="color: var(--danger);">0</div>
+              <div class="m-lbl">Tidak Memakai</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE WEBCAM -->
+    <section id="tab-webcam" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Live Camera Monitoring (Webcam Laboratorium)</h2>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Deteksi dua tahap (Person-First + Verifikasi Warna Ungu HSV) secara real-time dengan pencatatan otomatis tiap 5 detik.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-sm" id="btn-start-cam" onclick="toggleWebcam(true)">Mulai Kamera</button>
+            <button class="btn btn-outline btn-sm" id="btn-stop-cam" onclick="toggleWebcam(false)" style="display: none;">Hentikan Kamera</button>
+          </div>
+        </div>
+
+        <div class="webcam-stage" id="webcam-box">
+          <p id="webcam-placeholder" style="color: #94a3b8; font-size: 0.85rem;">Kamera nonaktif. Tekan tombol "Mulai Kamera" untuk memulai pemantauan langsung.</p>
+          <img id="webcam-feed" style="display: none;" alt="Webcam Feed LabGuard">
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RIWAYAT DETEKSI -->
+    <section id="tab-history" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Riwayat Aktivitas Pemantauan</h2>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Log tersimpan pada database SQLite <code class="mono">labguard.db</code> (FR-08).</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <a href="/api/history/export" class="btn btn-outline btn-sm">Unduh CSV</a>
+            <button class="btn btn-danger-outline btn-sm" onclick="clearHistoryData()">Bersihkan Riwayat</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Waktu</th>
+                <th>Status Kepatuhan</th>
+                <th>Confidence</th>
+                <th>Ungu HSV</th>
+                <th>Sumber</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Memuat riwayat deteksi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: METRIK EVALUASI -->
+    <section id="tab-metrics" class="tab-content">
+      <div class="panel" style="margin-bottom: 1.25rem;">
+        <div class="panel-header">
+          <h2 class="panel-title">Ringkasan Evaluasi Model YOLOv8 Fine-Tuned v2 (1.392 Citra Augmentasi &middot; Testing Dataset PNL)</h2>
+        </div>
+        <div class="metrics-strip" style="margin-top: 0;">
+          <div class="metric-item">
+            <div class="m-val">99.38%</div>
+            <div class="m-lbl">Precision (P)</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val" style="color: var(--success);">100.00%</div>
+            <div class="m-lbl">Recall (R)</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val" style="color: var(--brand);">99.50%</div>
+            <div class="m-lbl">mAP@50</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val">87.75%</div>
+            <div class="m-lbl">mAP@50-95</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.25rem;">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Kurva Training &amp; Validasi</h3>
+          </div>
+          <img src="/static_results/results.png?v=finetuned_v2" alt="Grafik Training YOLOv8" style="width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--border);">
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Matriks Konfusi (Confusion Matrix)</h3>
+          </div>
+          <img src="/static_results/confusion_matrix.png?v=finetuned_v2" alt="Confusion Matrix YOLOv8" style="width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--border);">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Log Hasil Training Per-Epoch</h3>
+            <p id="training-config-meta" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">Memuat konfigurasi &amp; log training...</p>
+          </div>
+          <a href="/api/training-log/export" class="btn btn-outline btn-sm">Unduh CSV Log Training</a>
+        </div>
+        <div class="table-wrap" style="max-height: 380px; overflow-y: auto; margin-top: 0;">
+          <table>
+            <thead style="position: sticky; top: 0; z-index: 1;">
+              <tr>
+                <th>Epoch</th>
+                <th>Waktu (s)</th>
+                <th>Box Loss</th>
+                <th>Cls Loss</th>
+                <th>DFL Loss</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>mAP@50</th>
+                <th>mAP@50-95</th>
+                <th>Val Box Loss</th>
+                <th>Val Cls Loss</th>
+              </tr>
+            </thead>
+            <tbody id="training-log-body">
+              <tr><td colspan="11" style="text-align: center; color: var(--text-muted);">Memuat log hasil training...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentImageBase64 = null;
+
+    updateSummaryStats();
+
+    // Drag and drop support for upload zone
+    const uploadZone = document.getElementById('upload-zone');
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => {
+      uploadZone.classList.remove('dragover');
+    });
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        const dt = new DataTransfer();
+        dt.items.add(e.dataTransfer.files[0]);
+        const fileInput = document.getElementById('file-input');
+        fileInput.files = dt.files;
+        handleFileSelect({ target: fileInput });
+      }
+    });
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+
+      if (tabId === 'tab-history') {
+        loadHistoryTable();
+      }
+      if (tabId === 'tab-metrics') {
+        loadTrainingLog();
+      }
+      if (tabId !== 'tab-webcam') {
+        toggleWebcam(false);
+      }
+      if (tabId !== 'tab-video') {
+        stopCctvVideo();
+      }
+    }
+
+    let videoPollTimer = null;
+
+    async function handleVideoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('video', file);
+      document.getElementById('video-progress-text').innerText = 'Mengunggah berkas video...';
+      try {
+        const res = await fetch('/api/video/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+          onVideoLoaded(data);
+        } else {
+          alert('Gagal memuat video: ' + data.error);
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan saat mengunggah video.');
+      }
+    }
+
+    async function loadSampleCctv() {
+      document.getElementById('video-progress-text').innerText = 'Memuat sampel video CCTV...';
+      try {
+        const res = await fetch('/api/video/sample/cctv', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          onVideoLoaded(data);
+        } else {
+          alert('Gagal memuat sampel CCTV: ' + data.error);
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server untuk sampel CCTV.');
+      }
+    }
+
+    function onVideoLoaded(data) {
+      stopCctvVideo();
+      const dur = data.fps > 0 ? (data.total_frames / data.fps).toFixed(1) : '0.0';
+      document.getElementById('video-meta-box').style.display = 'block';
+      document.getElementById('video-meta-name').innerText = data.filename;
+      document.getElementById('video-meta-info').innerText = `${data.width}x${data.height} px · ${data.fps.toFixed(1)} FPS · ${data.total_frames} frame (${dur} dtk)`;
+      document.getElementById('video-progress-text').innerText = `Siap diputar: 0 / ${data.total_frames} frame`;
+      document.getElementById('btn-start-video').disabled = false;
+      document.getElementById('cctv-placeholder').innerText = 'Video siap. Tekan "Mulai Putar CCTV" untuk memulai deteksi real-time.';
+    }
+
+    function startCctvVideo() {
+      const conf = parseFloat(document.getElementById('video-conf-slider').value);
+      const loop = document.getElementById('video-loop-toggle').checked ? '1' : '0';
+      const feed = document.getElementById('cctv-feed');
+      const placeholder = document.getElementById('cctv-placeholder');
+
+      feed.src = `/video_file_feed?conf=${conf}&loop=${loop}&t=${Date.now()}`;
+      feed.style.display = 'block';
+      placeholder.style.display = 'none';
+      document.getElementById('btn-start-video').style.display = 'none';
+      document.getElementById('btn-stop-video').style.display = 'inline-flex';
+
+      if (videoPollTimer) clearInterval(videoPollTimer);
+      videoPollTimer = setInterval(pollVideoStatus, 600);
+    }
+
+    async function stopCctvVideo() {
+      if (videoPollTimer) {
+        clearInterval(videoPollTimer);
+        videoPollTimer = null;
+      }
+      const feed = document.getElementById('cctv-feed');
+      const placeholder = document.getElementById('cctv-placeholder');
+      if (feed && feed.src) {
+        feed.src = '';
+        feed.style.display = 'none';
+      }
+      if (placeholder) placeholder.style.display = 'block';
+      const btnStart = document.getElementById('btn-start-video');
+      const btnStop = document.getElementById('btn-stop-video');
+      if (btnStart) btnStart.style.display = 'inline-flex';
+      if (btnStop) btnStop.style.display = 'none';
+
+      try {
+        await fetch('/api/video/stop', { method: 'POST' });
+        updateSummaryStats();
+      } catch (e) {}
+    }
+
+    async function pollVideoStatus() {
+      try {
+        const res = await fetch('/api/video/status');
+        const st = await res.json();
+        document.getElementById('video-progress-text').innerText =
+          `Frame ${st.frame_idx} / ${st.total_frames} (${st.progress_pct}%) · ${st.stream_fps} FPS`;
+        document.getElementById('vstat-total').innerText = st.total_persons;
+        document.getElementById('vstat-compliant').innerText = st.compliant_persons;
+        document.getElementById('vstat-holding').innerText = st.holding_persons;
+        document.getElementById('vstat-violating').innerText = st.violating_persons;
+
+        const sc = document.getElementById('video-status-container');
+        const wp = document.getElementById('video-warning-panel');
+        if (st.status === 'Menggunakan Jas Lab') {
+          sc.innerHTML = '<span class="status-pill success">Menggunakan Jas Lab</span>';
+          wp.classList.add('hidden');
+        } else if (st.status === 'Area Pemantauan Kosong') {
+          sc.innerHTML = '<span class="status-pill neutral">Area Pemantauan Kosong</span>';
+          wp.classList.add('hidden');
+        } else {
+          sc.innerHTML = '<span class="status-pill danger">Tidak Menggunakan Jas Lab</span>';
+          wp.classList.remove('hidden');
+          if (st.warning_message) {
+            document.getElementById('video-warning-text').innerText = st.warning_message;
+          }
+        }
+
+        if (st.finished && !st.playing) {
+          clearInterval(videoPollTimer);
+          videoPollTimer = null;
+          document.getElementById('btn-start-video').style.display = 'inline-flex';
+          document.getElementById('btn-stop-video').style.display = 'none';
+          updateSummaryStats();
+        }
+      } catch (err) {}
+    }
+
+    async function loadTrainingLog() {
+      const tbody = document.getElementById('training-log-body');
+      const metaEl = document.getElementById('training-config-meta');
+      try {
+        const res = await fetch('/api/training-log');
+        const data = await res.json();
+        if (!data.success) {
+          tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: var(--danger);">Log training tidak ditemukan.</td></tr>';
+          return;
+        }
+        const cfg = data.config || {};
+        metaEl.innerText = `Optimizer: ${cfg.optimizer || '-'} | Epoch Selesai: ${cfg.epochs_completed || 0}/${cfg.epochs_target || 0} (Best: Epoch ${cfg.best_epoch || '-'}) | Batch: ${cfg.batch || '-'} | ImgSz: ${cfg.imgsz || '-'} | LR0: ${cfg.lr0 || '-'}`;
+
+        let html = '';
+        data.epochs.forEach(ep => {
+          const isBest = ep.epoch === cfg.best_epoch;
+          const rowStyle = isBest ? 'background: var(--brand-tint); font-weight: 600;' : '';
+          const bestTag = isBest ? ' <span class="status-pill success" style="padding: 0.1rem 0.4rem; font-size: 0.7rem; margin-left: 0.25rem;">Best</span>' : '';
+          html += `
+            <tr style="${rowStyle}">
+              <td class="mono">${ep.epoch}${bestTag}</td>
+              <td class="mono">${ep.time_s.toFixed(1)}</td>
+              <td class="mono">${ep.box_loss.toFixed(4)}</td>
+              <td class="mono">${ep.cls_loss.toFixed(4)}</td>
+              <td class="mono">${ep.dfl_loss.toFixed(4)}</td>
+              <td class="mono">${(ep.precision * 100).toFixed(2)}%</td>
+              <td class="mono">${(ep.recall * 100).toFixed(2)}%</td>
+              <td class="mono">${(ep.map50 * 100).toFixed(2)}%</td>
+              <td class="mono" style="color: var(--brand);">${(ep.map50_95 * 100).toFixed(2)}%</td>
+              <td class="mono">${ep.val_box_loss.toFixed(4)}</td>
+              <td class="mono">${ep.val_cls_loss.toFixed(4)}</td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: var(--danger);">Gagal memuat log training.</td></tr>';
+      }
+    }
+
+    async function updateSummaryStats() {
+      try {
+        const res = await fetch('/api/summary');
+        const data = await res.json();
+        document.getElementById('summary-total').innerText = data.total_scans;
+        document.getElementById('summary-detected').innerText = data.detected_count;
+        document.getElementById('summary-not-detected').innerText = data.not_detected_count;
+        document.getElementById('summary-rate').innerText = `${data.compliance_rate}%`;
+      } catch (err) {
+        console.error('Gagal memuat statistik:', err);
+      }
+    }
+
+    async function loadHistoryTable() {
+      const tbody = document.getElementById('history-table-body');
+      try {
+        const res = await fetch('/api/history');
+        const rows = await res.json();
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Belum ada riwayat deteksi yang tercatat.</td></tr>';
+          return;
+        }
+        let html = '';
+        rows.forEach(r => {
+          const isDetected = (r.status === 'Menggunakan Jas Lab' || r.status === 'Jas Lab Terdeteksi');
+          const pillClass = isDetected ? 'status-pill success' : 'status-pill danger';
+          html += `
+            <tr>
+              <td class="mono" style="color: var(--text-muted);">#${r.id}</td>
+              <td class="mono" style="color: var(--text-secondary);">${r.timestamp}</td>
+              <td><span class="${pillClass}">${r.status}</span></td>
+              <td class="mono"><strong>${(r.confidence * 100).toFixed(1)}%</strong></td>
+              <td class="mono">${r.purple_pct.toFixed(1)}%</td>
+              <td><span class="source-tag">${r.source_type}</span></td>
+              <td style="color: var(--text-secondary);">${r.details || '-'}</td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--danger);">Gagal memuat riwayat.</td></tr>';
+      }
+    }
+
+    async function clearHistoryData() {
+      if (!confirm('Hapus semua riwayat deteksi dari database?')) return;
+      try {
+        await fetch('/api/history/clear', { method: 'POST' });
+        loadHistoryTable();
+        updateSummaryStats();
+      } catch (err) {
+        alert('Gagal menghapus riwayat.');
+      }
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        currentImageBase64 = evt.target.result;
+        showPreview(currentImageBase64);
+        runDetection();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showPreview(dataUrl) {
+      const img = document.getElementById('result-image');
+      img.src = dataUrl;
+      img.style.display = 'block';
+      document.getElementById('placeholder-text').style.display = 'none';
+      document.getElementById('stats-panel').style.display = 'none';
+      document.getElementById('warning-panel').classList.add('hidden');
+      document.getElementById('status-container').innerHTML = '';
+      document.getElementById('detection-details').innerHTML = '';
+    }
+
+    async function loadSample(sampleKey) {
+      try {
+        const res = await fetch(`/api/sample/${sampleKey}`);
+        const data = await res.json();
+        if (data.image) {
+          currentImageBase64 = data.image;
+          showPreview(currentImageBase64);
+          runDetection();
+        }
+      } catch (err) {
+        alert('Gagal memuat sampel gambar.');
+      }
+    }
+
+    async function runDetection() {
+      if (!currentImageBase64) {
+        alert('Silakan unggah atau pilih sampel gambar terlebih dahulu.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-detect');
+      const spinner = document.getElementById('btn-spinner');
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+
+      const conf = parseFloat(document.getElementById('conf-slider').value);
+      const tta = document.getElementById('tta-toggle').checked;
+
+      try {
+        const res = await fetch('/api/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: currentImageBase64, conf: conf, tta: tta })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          document.getElementById('result-image').src = data.annotated_image;
+          document.getElementById('stats-panel').style.display = 'grid';
+          document.getElementById('stat-count').innerText = data.detections_count;
+          document.getElementById('stat-conf').innerText = data.avg_confidence ? `${(data.avg_confidence * 100).toFixed(1)}%` : '0%';
+          document.getElementById('stat-purple').innerText = data.avg_purple_pct ? `${data.avg_purple_pct.toFixed(1)}%` : '0%';
+          document.getElementById('stat-speed').innerText = `${data.speed_ms.toFixed(1)} ms`;
+
+          const statusContainer = document.getElementById('status-container');
+          const warningPanel = document.getElementById('warning-panel');
+
+          if (data.status === 'Menggunakan Jas Lab' || data.status === 'Jas Lab Terdeteksi') {
+            statusContainer.innerHTML = '<span class="status-pill success">Menggunakan Jas Lab</span>';
+            warningPanel.classList.add('hidden');
+          } else if (data.status === 'Area Pemantauan Kosong') {
+            statusContainer.innerHTML = '<span class="status-pill neutral">Area Pemantauan Kosong</span>';
+            warningPanel.classList.add('hidden');
+          } else {
+            statusContainer.innerHTML = '<span class="status-pill danger">Tidak Menggunakan Jas Lab</span>';
+            warningPanel.classList.remove('hidden');
+            if (data.warning_message) {
+              document.getElementById('warning-text').innerText = data.warning_message;
+            }
+          }
+
+          let detailsHtml = '<div class="breakdown-box">';
+          detailsHtml += '<div class="breakdown-head">';
+          detailsHtml += '<span>Rincian Deteksi Per Orang (Two-Stage)</span>';
+          detailsHtml += `<span class="mono">Total: ${data.total_persons || 0} &middot; Patuh: ${data.detections_count || 0} &middot; Melanggar: ${(data.violating_persons || 0) + (data.holding_persons || 0)}</span>`;
+          detailsHtml += '</div>';
+          detailsHtml += '<ul class="breakdown-list">';
+
+          if (data.detections && data.detections.length > 0) {
+            data.detections.forEach((d) => {
+              const badgeStyle = d.is_compliant
+                ? 'color: var(--success); font-weight: 600;'
+                : (d.status === 'HOLDING_ONLY' || d.status === 'SHOULDER_DRAPED'
+                    ? 'color: var(--warning); font-weight: 600;'
+                    : 'color: var(--danger); font-weight: 600;');
+              detailsHtml += `<li><span>Orang #${d.person_id}</span><span style="${badgeStyle}">${d.label}</span></li>`;
+            });
+          } else {
+            detailsHtml += '<li style="color: var(--text-muted);">Tidak ada subjek orang terdeteksi pada area pemantauan.</li>';
+          }
+          detailsHtml += '</ul></div>';
+          document.getElementById('detection-details').innerHTML = detailsHtml;
+
+          updateSummaryStats();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan koneksi saat menjalankan deteksi.');
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+      }
+    }
+
+    function toggleWebcam(start) {
+      const feed = document.getElementById('webcam-feed');
+      const placeholder = document.getElementById('webcam-placeholder');
+      const btnStart = document.getElementById('btn-start-cam');
+      const btnStop = document.getElementById('btn-stop-cam');
+
+      if (start) {
+        feed.src = '/video_feed';
+        feed.style.display = 'block';
+        placeholder.style.display = 'none';
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'inline-flex';
+      } else {
+        feed.src = '';
+        feed.style.display = 'none';
+        placeholder.style.display = 'block';
+        btnStart.style.display = 'inline-flex';
+        btnStop.style.display = 'none';
+        updateSummaryStats();
+      }
+    }
+  </script>
+</body>
+</html>

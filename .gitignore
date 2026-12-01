@@ -1,0 +1,30 @@
+# Python cache & environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Jupyter temporary checkpoints
+.ipynb_checkpoints/
+
+# Runtime SQLite database
+labguard.db
+
+# Generated 24x augmented dataset (regenerate via augment_and_finetune.py)
+train_augmented/
+
+# Intermediate training, validation & prediction runs (keep active runs/detect/train/)
+runs/detect/train_v1_backup/
+runs/detect/train_finetuned/
+runs/detect/train_finetuned_v2/
+runs/detect/val*/
+runs/detect/predict*/
+runs/detect/test/
+runs/detect/train/weights/last.pt
+
+# Temporary debug images (keep debug_crop.jpg & exact_user_photo.jpg used by app/notebook)
+debug_105640_box.jpg
+debug_false_purple_highlight.jpg
+debug_inner_masked.jpg

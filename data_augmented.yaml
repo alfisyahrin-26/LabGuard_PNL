@@ -1,0 +1,7 @@
+path: D:/Semester 5/Praktikum Pengolahan CItra Digital/Project JasLab
+train: train_augmented/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ['Lab-Coat']
